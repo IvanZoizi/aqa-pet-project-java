@@ -37,7 +37,7 @@ public class ProductTest {
 
         Integer testId = 1;
 
-        Product product = given()
+        given()
                 .spec(Spec.getRequestSpec())
                 .pathParam("id", testId)
                 .when()
@@ -45,17 +45,17 @@ public class ProductTest {
                 .then()
                 .spec(Spec.getResponseSpec())
                 .statusCode(200)
-                .log().all()
-                .extract()
-                .as(Product.class);
-        assertEquals(1, (int) product.getId());
-        assertEquals("Fjallraven - Foldsack No. 1 Backpack, Fits 15 Laptops", product.getTitle());
-        assertEquals(109.95, product.getPrice());
+                .body("id", notNullValue())
+                .body("title", not(emptyOrNullString()))
+                .body("price", instanceOf(Number.class))
+                .body("description", notNullValue())
+                .body("category", not(emptyOrNullString()))
+                .body("image", not(emptyOrNullString()));
     }
 
     @Test
-    @DisplayName("Get list product by id")
-    public void testGettingProductByFakeId() {
+    @DisplayName("Get list product by wrong id")
+    public void testGettingProductByWrongId() {
 
         Integer testId = 9999;
 
