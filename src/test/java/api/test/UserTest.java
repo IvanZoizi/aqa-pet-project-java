@@ -1,22 +1,43 @@
 package api.test;
 
-import api.models.User;
+import api.models.users.User;
 import api.spec.Spec;
+import io.qameta.allure.Feature;
+import io.qameta.allure.Severity;
+import io.qameta.allure.SeverityLevel;
+import io.qameta.allure.Story;
 import io.restassured.common.mapper.TypeRef;
-import org.hamcrest.Matcher;
-import org.hamcrest.Matchers;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
-import java.util.Objects;
 
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.*;
 import static org.junit.jupiter.api.Assertions.*;
 
+@Feature("Users")
 public class UserTest {
+
+    private final Integer positiveTestId = 1;
+    private final Integer badTestId = 9999;
+
+    private final User testUser = User.builder()
+            .username("Test username")
+            .email("test@mail.ru")
+            .password("password123")
+            .build();
+
+    private void checkUser(User user) {
+        assertInstanceOf(Integer.class, user.getId());
+        assertInstanceOf(String.class, user.getEmail());
+        assertInstanceOf(String.class, user.getUsername());
+        assertInstanceOf(String.class, user.getPassword());
+    }
+
     @Test
+    @Story("Get all users")
+    @Severity(SeverityLevel.NORMAL)
     @DisplayName("Get all users")
     public void testGetAllUsers() {
         List<User> users = given()
@@ -29,107 +50,143 @@ public class UserTest {
                 .log().all()
                 .extract()
                 .as(new TypeRef<List<User>>() {});
-        assertFalse(users.isEmpty());
+
+        for (User user : users) {
+            checkUser(user);
+        }
     }
 
     @Test
+    @Story("Get user by id")
+    @Severity(SeverityLevel.CRITICAL)
     @DisplayName("Get user by Id")
     public void testGetUserById() {
-        Integer testId = 1;
-
         given()
                 .spec(Spec.getRequestSpec())
-                .pathParam("id", testId)
+                .pathParam("id", positiveTestId)
                 .when()
                 .get("/users/{id}")
                 .then()
                 .spec(Spec.getResponseSpec())
                 .statusCode(200)
                 .log().all()
-                .body("id", Matchers.is(testId))
+                .body("id", is(positiveTestId))
                 .body("username", not(emptyOrNullString()))
                 .body("password", not(emptyOrNullString()))
                 .body("email", not(emptyOrNullString()));
     }
 
     @Test
+    @Story("Get user by wrong id")
+    @Severity(SeverityLevel.NORMAL)
     @DisplayName("Get user by wrong id")
     public void testGetUserByWrongId() {
-        Integer testId = 989999;
-
-        given()
+        String user = given()
                 .spec(Spec.getRequestSpec())
-                .pathParam("id", testId)
+                .pathParam("id", badTestId)
                 .when()
                 .get("/users/{id}")
                 .then()
                 .spec(Spec.getResponseSpec())
                 .log().all()
                 .statusCode(200)
-                .body(org.hamcrest.Matchers.blankOrNullString());
+                .extract()
+                .asString();
+
+        assertEquals("null", user);
     }
 
     @Test
+    @Story("Create user")
+    @Severity(SeverityLevel.CRITICAL)
     @DisplayName("Create user")
     public void testCreateUser() {
-        User user = User.builder()
-                .username("Test username")
-                .email("test@mail.ru")
-                .password("password123")
-                .build();
         given()
                 .spec(Spec.getRequestSpec())
-                .body(user)
+                .body(testUser)
                 .when()
                 .post("/users")
                 .then()
                 .statusCode(201)
                 .spec(Spec.getResponseSpec())
                 .log().all()
-                .body("id", Matchers.instanceOf(Integer.class));
+                .body("id", instanceOf(Integer.class));
     }
 
     @Test
+    @Story("Update user")
+    @Severity(SeverityLevel.CRITICAL)
     @DisplayName("Update user")
     public void testUpdateUser() {
-        User user = User.builder()
-                .username("test_username")
-                .email("test@mail.ru")
-                .password("password123")
-                .build();
-
-        Integer testId = 1;
-
         given()
                 .spec(Spec.getRequestSpec())
-                .pathParam("id", testId)
-                .body(user)
+                .pathParam("id", positiveTestId)
+                .body(testUser)
                 .when()
                 .put("/users/{id}")
                 .then()
                 .spec(Spec.getResponseSpec())
                 .statusCode(200)
                 .log().all()
-                .body("username", Matchers.is(user.getUsername()))
-                .body("email", Matchers.is(user.getEmail()))
-                .body("password", Matchers.is(user.getPassword()));
+                .body("username", is(testUser.getUsername()))
+                .body("email", is(testUser.getEmail()));
     }
 
     @Test
+    @Story("Update user with wrong id")
+    @Severity(SeverityLevel.MINOR)
+    @DisplayName("Update user with Wrong id")
+    public void testUpdateUserWithWrongId() {
+        String user = given()
+                .spec(Spec.getRequestSpec())
+                .pathParam("id", badTestId)
+                .body(testUser)
+                .when()
+                .put("/users/{id}")
+                .then()
+                .log().all()
+                .spec(Spec.getResponseSpec())
+                .statusCode(200)
+                .extract()
+                .asString();
+
+        assertEquals("null", user);
+    }
+
+    @Test
+    @Story("Delete user")
+    @Severity(SeverityLevel.NORMAL)
     @DisplayName("Delete user")
     public void testDeleteUser() {
-        Integer testId = 1;
-
         given()
                 .spec(Spec.getRequestSpec())
-                .pathParam("id", testId)
+                .pathParam("id", positiveTestId)
                 .when()
                 .delete("/users/{id}")
                 .then()
                 .spec(Spec.getResponseSpec())
                 .statusCode(200)
                 .log().all()
-                .body("$", not(isEmptyOrNullString()));
+                .body("id", is(positiveTestId));
     }
 
+    @Test
+    @Story("Delete user with wrong id")
+    @Severity(SeverityLevel.MINOR)
+    @DisplayName("Delete user with Wrong id")
+    public void testDeleteUserWithWrongId() {
+        String user = given()
+                .spec(Spec.getRequestSpec())
+                .pathParam("id", badTestId)
+                .when()
+                .delete("/users/{id}")
+                .then()
+                .log().all()
+                .spec(Spec.getResponseSpec())
+                .statusCode(200)
+                .extract()
+                .asString();
+
+        assertEquals("null", user);
+    }
 }

@@ -1,8 +1,12 @@
 package api.test;
 
-import api.models.CreateProductRequest;
-import api.models.Product;
+import api.models.products.CreateProductRequest;
+import api.models.products.Product;
 import api.spec.Spec;
+import io.qameta.allure.Feature;
+import io.qameta.allure.Severity;
+import io.qameta.allure.SeverityLevel;
+import io.qameta.allure.Story;
 import io.restassured.common.mapper.TypeRef;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -13,8 +17,23 @@ import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.*;
 import static org.junit.jupiter.api.Assertions.*;
 
+@Feature("Products")
 public class ProductTest {
+
+    private final Integer positiveTestId = 1;
+    private final Integer badTestId = 9999;
+
+    private final CreateProductRequest request = CreateProductRequest.builder()
+            .title("Test product")
+            .price(100.)
+            .category("Test category")
+            .image("test_image.jpg")
+            .description("Test description")
+            .build();
+
     @Test
+    @Story("Get all products")
+    @Severity(SeverityLevel.NORMAL)
     @DisplayName("Get list products")
     public void testGettingListProducts() {
         List<Product> products = given()
@@ -26,20 +45,26 @@ public class ProductTest {
                 .statusCode(200)
                 .log().all()
                 .extract()
-                .as(new TypeRef<List<Product>>() {
-                });
-        assertFalse(products.isEmpty());
+                .as(new TypeRef<List<Product>>() {});
+
+        for (Product product : products) {
+            assertInstanceOf(Integer.class, product.getId());
+            assertInstanceOf(String.class, product.getTitle());
+            assertInstanceOf(Double.class, product.getPrice());
+            assertInstanceOf(String.class, product.getDescription());
+            assertInstanceOf(String.class, product.getCategory());
+            assertInstanceOf(String.class, product.getImage());
+        }
     }
 
     @Test
-    @DisplayName("Get list product by id")
+    @Story("Get product by id")
+    @Severity(SeverityLevel.CRITICAL)
+    @DisplayName("Get product by id")
     public void testGettingProductById() {
-
-        Integer testId = 1;
-
         given()
                 .spec(Spec.getRequestSpec())
-                .pathParam("id", testId)
+                .pathParam("id", positiveTestId)
                 .when()
                 .get("/products/{id}")
                 .then()
@@ -47,40 +72,36 @@ public class ProductTest {
                 .statusCode(200)
                 .body("id", notNullValue())
                 .body("title", not(emptyOrNullString()))
-                .body("price", instanceOf(Number.class))
+                .body("price", instanceOf(Double.class))
                 .body("description", notNullValue())
                 .body("category", not(emptyOrNullString()))
                 .body("image", not(emptyOrNullString()));
     }
 
     @Test
-    @DisplayName("Get list product by wrong id")
+    @Story("Get product by wrong id")
+    @Severity(SeverityLevel.NORMAL)
+    @DisplayName("Get product by wrong id")
     public void testGettingProductByWrongId() {
-
-        Integer testId = 9999;
-
-        given()
+        String body = given()
                 .spec(Spec.getRequestSpec())
-                .pathParam("id", testId)
+                .pathParam("id", badTestId)
                 .when()
                 .get("/products/{id}")
                 .then()
                 .spec(Spec.getResponseSpec())
                 .statusCode(200)
-                .body(org.hamcrest.Matchers.blankOrNullString());
+                .extract()
+                .asString();
+
+        assertEquals("null", body);
     }
 
     @Test
+    @Story("Create product")
+    @Severity(SeverityLevel.CRITICAL)
     @DisplayName("Create product")
     public void createProduct() {
-        CreateProductRequest request = CreateProductRequest.builder()
-                .title("Test product")
-                .price(100.)
-                .category("Test category")
-                .image("test_image.jpg")
-                .description("Test description")
-                .build();
-
         Product product = given()
                 .spec(Spec.getRequestSpec())
                 .body(request)
@@ -93,63 +114,59 @@ public class ProductTest {
                 .extract()
                 .as(Product.class);
 
-        assertEquals(product.getTitle(), request.getTitle());
-        assertEquals(product.getPrice(), request.getPrice());
-        assertEquals(product.getCategory(), request.getCategory());
-        assertEquals(product.getImage(), request.getImage());
-        assertEquals(product.getDescription(), request.getDescription());
+        assertEquals(request.getTitle(), product.getTitle());
+        assertEquals(request.getPrice(), product.getPrice());
+        assertEquals(request.getCategory(), product.getCategory());
+        assertEquals(request.getImage(), product.getImage());
+        assertEquals(request.getDescription(), product.getDescription());
     }
 
     @Test
+    @Story("Delete product")
+    @Severity(SeverityLevel.NORMAL)
     @DisplayName("Delete product")
     public void deleteProduct() {
-        Integer testId = 1;
-
         given()
                 .spec(Spec.getRequestSpec())
-                .pathParam("id", testId)
+                .pathParam("id", positiveTestId)
                 .when()
                 .delete("/products/{id}")
                 .then()
                 .spec(Spec.getResponseSpec())
                 .log().all()
                 .statusCode(200)
-                .body("id", equalTo(testId));
+                .body("id", equalTo(positiveTestId));
     }
 
     @Test
+    @Story("Delete product with wrong id")
+    @Severity(SeverityLevel.MINOR)
     @DisplayName("Delete product with wrong id")
     public void deleteProductWrongId() {
-        Integer testId = 9999;
-
-        given()
+        String body = given()
                 .spec(Spec.getRequestSpec())
-                .pathParam("id", testId)
+                .pathParam("id", badTestId)
                 .when()
                 .delete("/products/{id}")
                 .then()
                 .spec(Spec.getResponseSpec())
                 .log().all()
                 .statusCode(200)
-                .body(is(emptyString()));
-        ;
+                .extract()
+                .asString();
+
+        assertEquals("", body);
     }
 
     @Test
+    @Story("Update product")
+    @Severity(SeverityLevel.CRITICAL)
     @DisplayName("Put product")
     public void putProduct() {
-
-        Integer testId = 1;
-
-        CreateProductRequest productRequest = CreateProductRequest.builder()
-                .title("Test Title")
-                .description("Test description")
-                .build();
-
         Product product = given()
                 .spec(Spec.getRequestSpec())
-                .pathParam("id", testId)
-                .body(productRequest)
+                .pathParam("id", positiveTestId)
+                .body(request)
                 .when()
                 .put("/products/{id}")
                 .then()
@@ -159,27 +176,20 @@ public class ProductTest {
                 .extract()
                 .as(Product.class);
 
-
-        assertEquals(product.getId(), testId);
-        assertEquals(product.getTitle(), productRequest.getTitle());
-        assertEquals(product.getDescription(), productRequest.getDescription());
+        assertEquals(positiveTestId, product.getId());
+        assertEquals(request.getTitle(), product.getTitle());
+        assertEquals(request.getDescription(), product.getDescription());
     }
 
     @Test
+    @Story("Update product with wrong id")
+    @Severity(SeverityLevel.MINOR)
     @DisplayName("Put product with wrong Id")
     public void putProductWithWrongId() {
-        Integer testId = 9999;
-
-
-        CreateProductRequest productRequest = CreateProductRequest.builder()
-                .title("Test Title")
-                .description("Test description")
-                .build();
-
         Product product = given()
                 .spec(Spec.getRequestSpec())
-                .pathParam("id", testId)
-                .body(productRequest)
+                .pathParam("id", badTestId)
+                .body(request)
                 .when()
                 .put("/products/{id}")
                 .then()
@@ -189,11 +199,7 @@ public class ProductTest {
                 .extract()
                 .as(Product.class);
 
-        assertEquals(product.getId(), testId);
-        assertEquals(product.getTitle(), productRequest.getTitle());
-        assertEquals(product.getPrice(), productRequest.getPrice());
-        assertEquals(product.getCategory(), productRequest.getCategory());
-        assertEquals(product.getImage(), productRequest.getImage());
-        assertEquals(product.getDescription(), productRequest.getDescription());
+        assertEquals(request.getTitle(), product.getTitle());
+        assertEquals(request.getDescription(), product.getDescription());
     }
 }

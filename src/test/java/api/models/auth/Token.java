@@ -1,4 +1,4 @@
-package api.models;
+package api.models.auth;
 
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -9,10 +9,6 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 @NoArgsConstructor
 @Builder
-public class User {
-    private Integer id;
-    private String username;
-    private String email;
-    private String password;
+public class Token {
+    private String token;
 }
-
