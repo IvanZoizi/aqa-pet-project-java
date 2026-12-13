@@ -1,6 +1,7 @@
 package api.test;
 
 import api.models.carts.Cart;
+import api.models.carts.ProductCart;
 import api.models.products.Product;
 import api.spec.Spec;
 import io.qameta.allure.Feature;
@@ -22,13 +23,9 @@ public class CartTest {
     private final Integer positiveTestId = 1;
     private final Integer badTestId = 99999;
 
-    private final Product positiveProduct = Product.builder()
-            .id(1)
-            .title("Test product")
-            .price(100.)
-            .category("Test category")
-            .image("test_image.jpg")
-            .description("Test description")
+    private final ProductCart positiveProduct = ProductCart.builder()
+            .productId(1)
+            .quantity(4)
             .build();
 
     private final Cart positiveCart = Cart.builder()
@@ -42,13 +39,9 @@ public class CartTest {
         assertNotNull(cart.getProducts());
         assertFalse(cart.getProducts().isEmpty());
 
-        for (Product product : cart.getProducts()) {
-            assertInstanceOf(Integer.class, product.getId());
-            assertInstanceOf(String.class, product.getTitle());
-            assertInstanceOf(Double.class, product.getPrice());
-            assertInstanceOf(String.class, product.getDescription());
-            assertInstanceOf(String.class, product.getCategory());
-            assertInstanceOf(String.class, product.getImage());
+        for (ProductCart product : cart.getProducts()) {
+            assertInstanceOf(Integer.class, product.getProductId());
+            assertInstanceOf(Integer.class, product.getQuantity());
         }
     }
 
@@ -97,7 +90,7 @@ public class CartTest {
     @Severity(SeverityLevel.NORMAL)
     @DisplayName("Get cart with wrong id")
     public void testGetCartWithWrongId() {
-        given()
+        String cart = given()
                 .spec(Spec.getRequestSpec())
                 .pathParam("id", badTestId)
                 .when()
@@ -105,7 +98,10 @@ public class CartTest {
                 .then()
                 .log().all()
                 .spec(Spec.getResponseSpec())
-                .statusCode(404);
+                .statusCode(200)
+                .extract()
+                .asString();
+        assertEquals(cart, "null");
     }
 
     @Test

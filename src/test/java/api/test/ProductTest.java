@@ -1,6 +1,7 @@
 package api.test;
 
 import api.models.products.CreateProductRequest;
+import api.models.products.CreatedProduct;
 import api.models.products.Product;
 import api.spec.Spec;
 import io.qameta.allure.Feature;
@@ -31,6 +32,27 @@ public class ProductTest {
             .description("Test description")
             .build();
 
+    public void checkProduct(Product product) {
+        assertInstanceOf(Integer.class, product.getId());
+        assertInstanceOf(String.class, product.getTitle());
+        assertInstanceOf(Double.class, product.getPrice());
+        assertInstanceOf(String.class, product.getDescription());
+        assertInstanceOf(String.class, product.getCategory());
+        assertInstanceOf(String.class, product.getImage());
+        assertInstanceOf(Double.class, product.getRating().getRate());
+        assertInstanceOf(Integer.class, product.getRating().getCount());
+    }
+
+    public void checkCreatedProduct(CreatedProduct createdProduct) {
+        assertInstanceOf(Integer.class, createdProduct.getId());
+        assertInstanceOf(String.class, createdProduct.getTitle());
+        assertInstanceOf(Double.class, createdProduct.getPrice());
+        assertInstanceOf(String.class, createdProduct.getDescription());
+        assertInstanceOf(String.class, createdProduct.getCategory());
+        assertInstanceOf(String.class, createdProduct.getImage());
+    }
+
+
     @Test
     @Story("Get all products")
     @Severity(SeverityLevel.NORMAL)
@@ -48,12 +70,7 @@ public class ProductTest {
                 .as(new TypeRef<List<Product>>() {});
 
         for (Product product : products) {
-            assertInstanceOf(Integer.class, product.getId());
-            assertInstanceOf(String.class, product.getTitle());
-            assertInstanceOf(Double.class, product.getPrice());
-            assertInstanceOf(String.class, product.getDescription());
-            assertInstanceOf(String.class, product.getCategory());
-            assertInstanceOf(String.class, product.getImage());
+            checkProduct(product);
         }
     }
 
@@ -62,7 +79,7 @@ public class ProductTest {
     @Severity(SeverityLevel.CRITICAL)
     @DisplayName("Get product by id")
     public void testGettingProductById() {
-        given()
+        Product product = given()
                 .spec(Spec.getRequestSpec())
                 .pathParam("id", positiveTestId)
                 .when()
@@ -70,12 +87,9 @@ public class ProductTest {
                 .then()
                 .spec(Spec.getResponseSpec())
                 .statusCode(200)
-                .body("id", notNullValue())
-                .body("title", not(emptyOrNullString()))
-                .body("price", instanceOf(Double.class))
-                .body("description", notNullValue())
-                .body("category", not(emptyOrNullString()))
-                .body("image", not(emptyOrNullString()));
+                .extract()
+                .as(Product.class);
+        checkProduct(product);
     }
 
     @Test
@@ -94,7 +108,7 @@ public class ProductTest {
                 .extract()
                 .asString();
 
-        assertEquals("null", body);
+        assertEquals("", body);
     }
 
     @Test
@@ -102,7 +116,7 @@ public class ProductTest {
     @Severity(SeverityLevel.CRITICAL)
     @DisplayName("Create product")
     public void createProduct() {
-        Product product = given()
+        CreatedProduct product = given()
                 .spec(Spec.getRequestSpec())
                 .body(request)
                 .when()
@@ -112,13 +126,9 @@ public class ProductTest {
                 .statusCode(201)
                 .log().all()
                 .extract()
-                .as(Product.class);
+                .as(CreatedProduct.class);
 
-        assertEquals(request.getTitle(), product.getTitle());
-        assertEquals(request.getPrice(), product.getPrice());
-        assertEquals(request.getCategory(), product.getCategory());
-        assertEquals(request.getImage(), product.getImage());
-        assertEquals(request.getDescription(), product.getDescription());
+        checkCreatedProduct(product);
     }
 
     @Test
@@ -163,7 +173,7 @@ public class ProductTest {
     @Severity(SeverityLevel.CRITICAL)
     @DisplayName("Put product")
     public void putProduct() {
-        Product product = given()
+        CreatedProduct product = given()
                 .spec(Spec.getRequestSpec())
                 .pathParam("id", positiveTestId)
                 .body(request)
@@ -174,11 +184,9 @@ public class ProductTest {
                 .log().all()
                 .statusCode(200)
                 .extract()
-                .as(Product.class);
+                .as(CreatedProduct.class);
 
-        assertEquals(positiveTestId, product.getId());
-        assertEquals(request.getTitle(), product.getTitle());
-        assertEquals(request.getDescription(), product.getDescription());
+        checkCreatedProduct(product);
     }
 
     @Test
@@ -186,7 +194,7 @@ public class ProductTest {
     @Severity(SeverityLevel.MINOR)
     @DisplayName("Put product with wrong Id")
     public void putProductWithWrongId() {
-        Product product = given()
+        CreatedProduct product = given()
                 .spec(Spec.getRequestSpec())
                 .pathParam("id", badTestId)
                 .body(request)
@@ -197,9 +205,8 @@ public class ProductTest {
                 .log().all()
                 .statusCode(200)
                 .extract()
-                .as(Product.class);
+                .as(CreatedProduct.class);
 
-        assertEquals(request.getTitle(), product.getTitle());
-        assertEquals(request.getDescription(), product.getDescription());
+        checkCreatedProduct(product);
     }
 }

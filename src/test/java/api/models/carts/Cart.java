@@ -15,5 +15,7 @@ import java.util.List;
 public class Cart {
     private Integer id;
     private Integer userId;
-    private List<Product> products;
+    private String date;
+    private List<ProductCart> products;
+    private Integer __v;
 }

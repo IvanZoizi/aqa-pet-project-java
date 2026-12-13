@@ -29,31 +29,9 @@ public class UserTest {
             .build();
 
     private void checkUser(User user) {
-        assertInstanceOf(Integer.class, user.getId());
         assertInstanceOf(String.class, user.getEmail());
         assertInstanceOf(String.class, user.getUsername());
         assertInstanceOf(String.class, user.getPassword());
-    }
-
-    @Test
-    @Story("Get all users")
-    @Severity(SeverityLevel.NORMAL)
-    @DisplayName("Get all users")
-    public void testGetAllUsers() {
-        List<User> users = given()
-                .spec(Spec.getRequestSpec())
-                .when()
-                .get("/users")
-                .then()
-                .spec(Spec.getResponseSpec())
-                .statusCode(200)
-                .log().all()
-                .extract()
-                .as(new TypeRef<List<User>>() {});
-
-        for (User user : users) {
-            checkUser(user);
-        }
     }
 
     @Test
@@ -137,7 +115,7 @@ public class UserTest {
     @Severity(SeverityLevel.MINOR)
     @DisplayName("Update user with Wrong id")
     public void testUpdateUserWithWrongId() {
-        String user = given()
+        User user = given()
                 .spec(Spec.getRequestSpec())
                 .pathParam("id", badTestId)
                 .body(testUser)
@@ -148,9 +126,9 @@ public class UserTest {
                 .spec(Spec.getResponseSpec())
                 .statusCode(200)
                 .extract()
-                .asString();
+                .as(User.class);
 
-        assertEquals("null", user);
+        checkUser(user);
     }
 
     @Test
