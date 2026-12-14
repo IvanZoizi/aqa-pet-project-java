@@ -15,8 +15,6 @@ public class LoginTest extends BaseTest {
     private static final String URL = "https://www.saucedemo.com/";
     private static final String LOGIN = "standard_user";
     private static final String PASSWORD = "secret_sauce";
-    private static final String EXTEND_PRODUCT = "red";
-    private static final String TITLE_PRODUCT = "Test.allTheThings() T-Shirt (Red)";
     private static final String NAME = "TEST";
     private static final String SURNAME = "TEST";
     private static final String CODE = "123456";
@@ -41,7 +39,7 @@ public class LoginTest extends BaseTest {
         new MainPage()
                 .open(URL)
                 .auth(LOGIN, PASSWORD)
-                .getProduct(EXTEND_PRODUCT)
+                .getProduct()
                 .checkAdd();
     }
 
@@ -53,12 +51,12 @@ public class LoginTest extends BaseTest {
         new MainPage()
                 .open(URL)
                 .auth(LOGIN, PASSWORD)
-                .getProduct(EXTEND_PRODUCT)
+                .getProduct()
                 .openCart()
-                .checkProduct(TITLE_PRODUCT)
+                .checkProduct()
                 .checkout()
                 .fillInformationUser(NAME, SURNAME, CODE)
-                .checkProduct(TITLE_PRODUCT)
+                .checkProduct()
                 .finish()
                 .checkTitle(SUCCESS_TITLE);
     }

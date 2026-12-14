@@ -10,16 +10,22 @@ import static com.codeborne.selenide.Selenide.$$;
 
 public class CartPage {
 
+    private final String productName;
+
     private final SelenideElement btnCheckout = $(".checkout_button");
     private final ElementsCollection cartItems = $$(".cart_item");
 
-    public CartPage checkProduct(String productName) {
+    public CartPage(String title) {
+        this.productName = title;
+    }
+
+    public CartPage checkProduct() {
         cartItems.findBy(text(productName)).shouldBe(visible);
         return this;
     }
 
     public InformationPage checkout() {
         btnCheckout.shouldBe(visible).click();
-        return new InformationPage();
+        return new InformationPage(productName);
     }
 }

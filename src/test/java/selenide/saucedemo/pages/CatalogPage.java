@@ -18,18 +18,21 @@ public class CatalogPage {
     private final SelenideElement cartBadge = $(".shopping_cart_badge");
     private final SelenideElement cartLink = $(".shopping_cart_link");
     private final ElementsCollection products = $$(".inventory_item");
+    private static String productName;
 
     public void checkAuth() {
         webdriver().shouldHave(urlContaining("inventory.html"));
         title.shouldBe(visible);
     }
 
-    public CatalogPage getProduct(String extendProduct) {
-        SelenideElement product = products.findBy(partialText(extendProduct));
+    public CatalogPage getProduct() {
+        SelenideElement product = products.get(0);
         if (!product.isDisplayed()) {
-            Assertions.fail("Товар не найден: " + extendProduct);
+            Assertions.fail("Товар не найден");
         }
-        product.find(".btn.btn_primary.btn_small.btn_inventory").click();
+        productName = product.shouldBe(visible).find(".inventory_item_name").text();
+        System.out.println(productName);
+        product.find(".btn.btn_primary.btn_small.btn_inventory").shouldBe(visible).click();
         return this;
     }
 
@@ -39,6 +42,7 @@ public class CatalogPage {
 
     public CartPage openCart() {
         cartLink.shouldBe(visible).click();
-        return new CartPage();
+
+        return new CartPage(productName);
     }
 }

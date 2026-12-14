@@ -10,10 +10,17 @@ import static com.codeborne.selenide.Selenide.$$;
 
 public class OverviewPage {
 
+    private final String title;
+
     private final ElementsCollection products = $$(".inventory_item_name");
     private final SelenideElement btnFinish = $("#finish");
 
-    public OverviewPage checkProduct(String title) {
+    public OverviewPage(String title) {
+        this.title = title;
+    }
+
+    public OverviewPage checkProduct() {
+        System.out.println(title);
         products.findBy(text(title)).shouldBe(visible);
         return this;
     }
